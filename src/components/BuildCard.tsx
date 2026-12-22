@@ -1,22 +1,18 @@
-import { useRef, useEffect, useCallback } from "react";
+import { memo, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { KeyboardBuild } from "../types/Build";
 import { useTheme } from "../contexts/use-theme";
 // import { DecryptedText } from "./DecryptedText";
 import { TextType } from "./TextType";
 import { LineSwap } from "./LineSwap";
-
-/** Derive LQIP pixel placeholder path from a source image path.
- *  ./images/VIDEO_ID/thumbnail.jpg -> /images/lqip/VIDEO_ID/thumbnail-lqip.png
- */
-function getLqipSrc(src: string): string {
-  return src.replace(/^\.\/images\//, "/images/lqip/").replace(/\.\w+$/, "-lqip.png");
-}
+import { getLqipSrc, getSmallSrc } from "../utils/images";
 
 interface BuildCardProps {
   build: KeyboardBuild;
-  onClick: () => void;
+  onSelect: (build: KeyboardBuild) => void;
   showBuild?: boolean;
+  /** Above the fold: load right away instead of lazily. */
+  priority?: boolean;
 }
 
 const extractBuildDescription = (build: KeyboardBuild): string => {
@@ -48,19 +44,19 @@ const extractBuildDescription = (build: KeyboardBuild): string => {
   return "";
 };
 
-export function BuildCard({
+// Memoized: the gallery re-renders on every search keystroke and hover, with 80+ cards mounted.
+export const BuildCard = memo(function BuildCard({
   build,
-  onClick,
+  onSelect,
   showBuild = false,
+  priority = false,
 }: BuildCardProps) {
   const { isDark } = useTheme();
   const coverImage = build.images[0] || "";
   const buildDescription = extractBuildDescription(build);
-  const smallThumbnail = coverImage
-    ? coverImage.replace(/(\.[^.]+)$/, "_sm.webp")
-    : "";
+  const smallThumbnail = getSmallSrc(coverImage);
   const lqipSrc = coverImage ? getLqipSrc(coverImage) : "";
-  const lqipRef = useRef<HTMLDivElement>(null);
+  const lqipRef = useRef<HTMLImageElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
   const fadeLqip = useCallback(() => {
@@ -77,16 +73,19 @@ export function BuildCard({
   }, [fadeLqip]);
 
   return (
-    <article onClick={onClick} className="cursor-pointer">
+    <article onClick={() => onSelect(build)} className="cursor-pointer">
       <div className="cursor-target w-full h-64 mb-4 overflow-hidden relative">
         <div className={`gallery-media ${isDark ? 'gallery-media--dark' : 'gallery-media--light'}`}>
           {coverImage && (
             <>
               {lqipSrc && (
-                <div
+                <img
                   ref={lqipRef}
-                  className="lqip-placeholder"
-                  style={{ backgroundImage: `url(${lqipSrc})` }}
+                  src={lqipSrc}
+                  alt=""
+                  // An <img> can lazy-load; a CSS background fetched all 80+ placeholders up front
+                  loading={priority ? "eager" : "lazy"}
+                  className="lqip-placeholder h-full w-full object-cover"
                 />
               )}
               <img
@@ -94,9 +93,9 @@ export function BuildCard({
                 src={smallThumbnail}
                 alt={build.title}
                 className="gallery-media__image opacity-0"
-                loading="lazy"
+                loading={priority ? "eager" : "lazy"}
                 decoding="async"
-                fetchPriority="low"
+                fetchPriority={priority ? "auto" : "low"}
                 onLoad={(e) => {
                   const target = e.target as HTMLImageElement;
                   target.classList.remove("opacity-0");
@@ -186,4 +185,4 @@ export function BuildCard({
       </AnimatePresence>
     </article>
   );
-}
+});

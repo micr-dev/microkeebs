@@ -7,10 +7,10 @@ import { InteractiveDivider } from './InteractiveDivider';
 
 // Import logos directly for Vite processing
 import bowlLogo from '@/assets/workedwith/bowlkeyboards.webp';
-import chilkeyLogo from '@/assets/workedwith/chilkey.png';
+import chilkeyLogo from '@/assets/workedwith/chilkey.webp';
 import luminkeyLogo from '@/assets/workedwith/luminkey.png';
-import akkoLogo from '@/assets/workedwith/akko.png';
-import baionLogo from '@/assets/workedwith/baionlenja.png';
+import akkoLogo from '@/assets/workedwith/akko.webp';
+import baionLogo from '@/assets/workedwith/baionlenja.webp';
 import ctrlvlcLogo from '@/assets/workedwith/ctrlvlc.png';
 import metakeebsLogo from '@/assets/workedwith/metakeebs.png';
 import monsgeekLogo from '@/assets/workedwith/monsgeek.png';

@@ -37,6 +37,10 @@ export function BuildGallery({ onBuildSelect }: BuildGalleryProps) {
     return new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
   });
 
+  // Only re-measure the grid when something that moves cards changes. Without this, opening
+  // the search box measures every card.
+  const layoutKey = `${showTimestamps}|${showBuild}|${sortBy}|${activeFilter}|${searchQuery}`;
+
   return (
     <section
       aria-labelledby="builds-heading"
@@ -134,6 +138,7 @@ export function BuildGallery({ onBuildSelect }: BuildGalleryProps) {
               <motion.li
                 key={build.id} 
                 layout
+                layoutDependency={layoutKey}
                 initial={{ opacity: 0, y: 50 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-50px" }}
@@ -145,8 +150,9 @@ export function BuildGallery({ onBuildSelect }: BuildGalleryProps) {
               >
                 <BuildCard
                   build={build}
-                  onClick={() => onBuildSelect(build)}
+                  onSelect={onBuildSelect}
                   showBuild={showBuild}
+                  priority={index < 6}
                 />
                 <AnimatePresence>
                   {showTimestamps && (

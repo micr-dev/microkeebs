@@ -22,7 +22,7 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
       content: contentRef.current,
       smooth: 1,
       effects: true,
-      smoothTouch: 0.1,
+      // No smoothTouch: phones keep native scrolling, which runs off the main thread
     });
 
     return () => {

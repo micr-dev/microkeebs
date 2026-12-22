@@ -66,9 +66,17 @@ const visibilityClasses: Record<SlotVisibility, string> = {
   'desktop-only': 'hidden lg:block',
 };
 
+const SEEN_KEY = 'preloaderSeen';
+
 export function Preloader() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(true);
+  // The intro plays once per tab session. Reloads and shared build links opened later in the
+  // same tab go straight to the page, as do visitors who ask for reduced motion.
+  const [visible, setVisible] = useState(
+    () =>
+      !sessionStorage.getItem(SEEN_KEY) &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
   const { isDark } = useTheme();
   const eligibleBuildIds = useMemo(() => {
     // Only use builds as recent as or newer than Chilkey ND TKL and the first Diversity TKL
@@ -91,7 +99,12 @@ export function Preloader() {
     const ctx = gsap.context(() => {
       const images = gsap.utils.toArray<HTMLImageElement>('.image_preloader');
 
-      gsap.timeline({ onComplete: () => setVisible(false) })
+      gsap.timeline({
+        onComplete: () => {
+          sessionStorage.setItem(SEEN_KEY, '1');
+          setVisible(false);
+        },
+      })
         .from(images, {
           scale: 0,
           yPercent: -50,
@@ -151,7 +164,7 @@ export function Preloader() {
             return (
               <div key={slot.id} className={`${slotClasses} overflow-hidden`}>
                 <img
-                  src={`./images/${slot.id}/thumbnail.jpg`}
+                  src={`./images/${slot.id}/thumbnail_sm.webp`}
                   alt=""
                   loading="eager"
                   decoding="async"

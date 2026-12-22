@@ -4,13 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "images": "node src/data/optimize_images.mjs",
+    "dev": "npm run images && vite",
+    "build": "npm run images && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@iconify/react": "^6.0.2",
     "@mdx-js/react": "^3.1.1",
     "@mdx-js/rollup": "^3.1.1",
     "@react-three/drei": "^10.7.7",

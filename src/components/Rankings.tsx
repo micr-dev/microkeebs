@@ -9,6 +9,7 @@ import { HandIcon } from '@/components/ui/hand';
 import { LineSwap } from './LineSwap';
 import builds from '../data/builds.json';
 import rankings from '../data/rankings.json';
+import { getSmallSrc } from '../utils/images';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -113,7 +114,7 @@ export function Rankings({ onBuildSelect }: RankingsProps) {
               <div className="w-16 h-12 overflow-hidden rounded flex-shrink-0 relative z-10">
                 <div className={`absolute inset-0 animate-pulse ${isDark ? 'bg-[#3a3a3a]' : 'bg-[#c5c3b7]'}`} />
                 <img
-                  src={build.images[0]}
+                  src={getSmallSrc(build.images[0])}
                   alt={build.title}
                   className="w-full h-full object-cover opacity-0 transition-opacity duration-300 relative"
                   loading="lazy"

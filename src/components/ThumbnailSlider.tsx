@@ -2,13 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTheme } from '../contexts/use-theme';
 import { cn } from '@/lib/utils';
-
-/** Derive LQIP pixel placeholder path from a source image path.
- *  ./images/VIDEO_ID/thumbnail.jpg -> /images/lqip/VIDEO_ID/thumbnail-lqip.png
- */
-function getLqipSrc(src: string): string {
-  return src.replace(/^\.\/images\//, '/images/lqip/').replace(/\.\w+$/, '-lqip.png');
-}
+import { getLargeSrc, getLqipSrc, getSmallSrc } from '../utils/images';
 
 interface ThumbnailSliderProps {
   images: string[];
@@ -43,6 +37,13 @@ export function ThumbnailSlider({ images, mainImageMb = '0.25rem' }: ThumbnailSl
     setDirection(1);
     setCurrentIndex(newIndex);
   }, [currentIndex, images.length]);
+
+  // Once the current slide is in, fetch the ones on either side so arrows feel instant
+  const preloadNeighbours = () => {
+    for (const step of [1, -1]) {
+      new Image().src = getLargeSrc(images[(currentIndex + step + images.length) % images.length]);
+    }
+  };
 
   useEffect(() => {
     if (thumbnailsRef.current) {
@@ -151,14 +152,15 @@ export function ThumbnailSlider({ images, mainImageMb = '0.25rem' }: ThumbnailSl
           >
             <img
               ref={mainImgRef}
-              src={images[currentIndex]}
+              src={getLargeSrc(images[currentIndex])}
               alt={`Slide ${currentIndex + 1}`}
               className="w-full h-full object-contain pointer-events-none"
-              loading="lazy"
+              fetchPriority="high"
               decoding="async"
               draggable={false}
               onLoad={() => {
                 if (lqipRef.current) lqipRef.current.style.opacity = '0';
+                preloadNeighbours();
               }}
             />
           </motion.div>
@@ -242,7 +244,7 @@ export function ThumbnailSlider({ images, mainImageMb = '0.25rem' }: ThumbnailSl
               whileTap={{ scale: 0.95 }}
             >
               <img
-                src={image}
+                src={getSmallSrc(image)}
                 alt={`Thumbnail ${index + 1}`}
                 className="w-full h-full object-cover"
                 loading="lazy"

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback, useMemo } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import gsap from 'gsap';
 
 interface TargetCursorProps {
@@ -37,11 +37,6 @@ export function TargetCursor({
   }, []);
 
   const constants = useMemo(() => ({ borderWidth: 3, cornerSize: 12 }), []);
-
-  const moveCursor = useCallback((x: number, y: number) => {
-    if (!cursorRef.current) return;
-    gsap.to(cursorRef.current, { x, y, duration: 0.1, ease: 'power3.out' });
-  }, []);
 
   useEffect(() => {
     if (isMobile || !cursorRef.current) return;
@@ -98,6 +93,8 @@ export function TargetCursor({
         const currentY = gsap.getProperty(corner, 'y') as number;
         const targetX = targetCornerPositionsRef.current![i].x - cursorX;
         const targetY = targetCornerPositionsRef.current![i].y - cursorY;
+        // Already locked on and nothing moved: skip, so a resting cursor costs no tweens
+        if (Math.abs(targetX - currentX) < 0.1 && Math.abs(targetY - currentY) < 0.1) return;
         const finalX = currentX + (targetX - currentX) * strength;
         const finalY = currentY + (targetY - currentY) * strength;
         const duration = strength >= 0.99 ? (parallaxOn ? 0.2 : 0) : 0.05;
@@ -113,7 +110,13 @@ export function TargetCursor({
 
     tickerFnRef.current = tickerFn;
 
-    const moveHandler = (e: MouseEvent) => moveCursor(e.clientX, e.clientY);
+    // quickTo reuses one tween per axis; gsap.to() here allocated a new tween per mouse event
+    const moveX = gsap.quickTo(cursor, 'x', { duration: 0.1, ease: 'power3.out' });
+    const moveY = gsap.quickTo(cursor, 'y', { duration: 0.1, ease: 'power3.out' });
+    const moveHandler = (e: MouseEvent) => {
+      moveX(e.clientX);
+      moveY(e.clientY);
+    };
     window.addEventListener('mousemove', moveHandler);
 
     const scrollHandler = () => {
@@ -271,7 +274,7 @@ export function TargetCursor({
       targetCornerPositionsRef.current = null;
       activeStrength.current = 0;
     };
-  }, [targetSelector, spinDuration, moveCursor, constants, hideDefaultCursor, isMobile, hoverDuration, parallaxOn]);
+  }, [targetSelector, spinDuration, constants, hideDefaultCursor, isMobile, hoverDuration, parallaxOn]);
 
   useEffect(() => {
     if (isMobile || !cursorRef.current || !spinTl.current) return;

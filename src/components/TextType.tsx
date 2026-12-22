@@ -91,8 +91,10 @@ export function TextType({
     return () => observer.disconnect();
   }, [startOnVisible]);
 
+  // Blink only once on screen: the gallery mounts 80+ of these, and off-screen cursors
+  // blinking at 60fps kept the main thread about 30% busy on an idle page
   useEffect(() => {
-    if (showCursor && cursorRef.current) {
+    if (showCursor && isVisible && cursorRef.current) {
       gsap.set(cursorRef.current, { opacity: 1 });
       blinkTweenRef.current = gsap.to(cursorRef.current, {
         opacity: 0,
@@ -107,7 +109,7 @@ export function TextType({
         blinkTweenRef.current.kill();
       }
     };
-  }, [showCursor, cursorBlinkDuration]);
+  }, [showCursor, isVisible, cursorBlinkDuration]);
 
   useEffect(() => {
     if (!hideCursorOnComplete || !isTypingComplete || !cursorRef.current) return;

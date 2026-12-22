@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useSyncExternalStore } from 'react';
 import { motion } from 'framer-motion';
 import { useTheme } from '../contexts/use-theme';
 import { cn } from '@/lib/utils';
@@ -9,10 +9,10 @@ import { InteractiveDivider } from './InteractiveDivider';
 
 // Import logos directly for Vite processing
 import bowlLogo from '@/assets/workedwith/bowlkeyboards.webp';
-import chilkeyLogo from '@/assets/workedwith/chilkey.png';
+import chilkeyLogo from '@/assets/workedwith/chilkey.webp';
 import luminkeyLogo from '@/assets/workedwith/luminkey.png';
-import akkoLogo from '@/assets/workedwith/akko.png';
-import baionLogo from '@/assets/workedwith/baionlenja.png';
+import akkoLogo from '@/assets/workedwith/akko.webp';
+import baionLogo from '@/assets/workedwith/baionlenja.webp';
 import ctrlvlcLogo from '@/assets/workedwith/ctrlvlc.png';
 import metakeebsLogo from '@/assets/workedwith/metakeebs.png';
 import monsgeekLogo from '@/assets/workedwith/monsgeek.png';
@@ -271,24 +271,32 @@ function GiantEmailSection({ isDark }: { isDark: boolean }) {
   );
 }
 
+const desktopQuery = window.matchMedia('(min-width: 1024px)');
+const subscribeDesktop = (onChange: () => void) => {
+  desktopQuery.addEventListener('change', onChange);
+  return () => desktopQuery.removeEventListener('change', onChange);
+};
+
 export function Contact() {
   const { isDark } = useTheme();
+  // Mount one layout, not both: hiding the desktop one with CSS still made phones
+  // download the 1.1 MB 3D lanyard.
+  const isDesktop = useSyncExternalStore(subscribeDesktop, () => desktopQuery.matches);
 
   const contentX = 0;
   const contentY = 0;
   const contentScale = 1;
 
-  return (
-    <>
-      {/* Mobile version */}
-      <div className="block lg:hidden">
-        <Suspense fallback={null}>
-          <ContactMobile />
-        </Suspense>
-      </div>
+  if (!isDesktop) {
+    return (
+      <Suspense fallback={null}>
+        <ContactMobile />
+      </Suspense>
+    );
+  }
 
-      {/* Desktop version */}
-      <div className={cn('hidden lg:block min-h-screen relative overflow-hidden', isDark ? 'bg-[#1c1c1c]' : 'bg-[#a7a495]')}>
+  return (
+      <div className={cn('min-h-screen relative overflow-hidden', isDark ? 'bg-[#1c1c1c]' : 'bg-[#a7a495]')}>
         <div className="absolute inset-0 pointer-events-none z-0">
           <Suspense fallback={null}>
             <div className="w-full h-full pointer-events-auto">
@@ -329,6 +337,5 @@ export function Contact() {
           </div>
         </div>
       </div>
-    </>
   );
 }

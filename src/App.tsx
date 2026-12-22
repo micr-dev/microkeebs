@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ScrollSmoother } from 'gsap/ScrollSmoother';
@@ -21,11 +21,14 @@ import builds from './data/builds.json';
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
 
+const loadBuildDetail = () => import('./components/BuildDetail');
+const loadRankings = () => import('./components/Rankings');
+
 const BuildDetail = lazy(() =>
-  import('./components/BuildDetail').then((module) => ({ default: module.BuildDetail }))
+  loadBuildDetail().then((module) => ({ default: module.BuildDetail }))
 );
 const Rankings = lazy(() =>
-  import('./components/Rankings').then((module) => ({ default: module.Rankings }))
+  loadRankings().then((module) => ({ default: module.Rankings }))
 );
 const Blog = lazy(() =>
   import('./components/Blog').then((module) => ({ default: module.Blog }))
@@ -43,10 +46,41 @@ const AdminPage = lazy(() =>
   import('./components/admin').then((module) => ({ default: module.AdminPage }))
 );
 
+interface Route {
+  currentPage: string;
+  selectedBuild: KeyboardBuild | null;
+  selectedPost: BlogPostType | null;
+}
+
+const TOP_LEVEL_PAGES = ['rankings', 'blog', 'commissions', 'contact'];
+
+/** Maps a URL hash to a page. Unknown slugs fall back to the matching list, anything else to the gallery. */
+function parseRoute(hash: string): Route {
+  const route: Route = { currentPage: 'builds', selectedBuild: null, selectedPost: null };
+
+  if (hash.startsWith('#/admin')) {
+    return { ...route, currentPage: 'admin' };
+  }
+  if (hash.startsWith('#/blog/')) {
+    return { ...route, currentPage: 'blog', selectedPost: getPostBySlug(hash.replace('#/blog/', '')) };
+  }
+  if (hash.startsWith('#/builds/')) {
+    const [baseSlug, counter] = hash.replace('#/builds/', '').split('/');
+    return {
+      ...route,
+      selectedBuild: findBuildBySlug(baseSlug, counter, builds as unknown as KeyboardBuild[]) ?? null,
+    };
+  }
+
+  const page = hash.replace('#/', '');
+  return TOP_LEVEL_PAGES.includes(page) ? { ...route, currentPage: page } : route;
+}
+
 function AppContent() {
-  const [currentPage, setCurrentPage] = useState('builds');
-  const [selectedBuild, setSelectedBuild] = useState<KeyboardBuild | null>(null);
-  const [selectedPost, setSelectedPost] = useState<BlogPostType | null>(null);
+  // Read the URL before the first render, so a shared build link does not mount the gallery first
+  const [{ currentPage, selectedBuild, selectedPost }, setRoute] = useState(() =>
+    parseRoute(window.location.hash)
+  );
   const [debugMode, setDebugMode] = useState(false);
   const { isDark } = useTheme();
 
@@ -62,79 +96,19 @@ function AppContent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Handle URL-based navigation
+  // Fetch the two small page chunks (~10 KB) once the first page is done loading, so
+  // opening a build or the rankings never shows the loading spinner
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash;
+    const timer = setTimeout(() => {
+      void loadBuildDetail();
+      void loadRankings();
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, []);
 
-      // Handle admin route
-      if (hash.startsWith('#/admin')) {
-        setCurrentPage('admin');
-        setSelectedBuild(null);
-        setSelectedPost(null);
-        return;
-      }
-
-      // Handle blog post routes: #/blog/:slug
-      if (hash.startsWith('#/blog/') && hash !== '#/blog/') {
-        const slug = hash.replace('#/blog/', '');
-        const post = getPostBySlug(slug);
-        if (post) {
-          setSelectedPost(post);
-          setCurrentPage('blog');
-          setSelectedBuild(null);
-        } else {
-          // Post not found, go to blog listing
-          setSelectedPost(null);
-          setCurrentPage('blog');
-          setSelectedBuild(null);
-        }
-        return;
-      }
-
-      if (hash.startsWith('#/builds/')) {
-        const slugPath = hash.replace('#/builds/', '');
-        const parts = slugPath.split('/');
-        const baseSlug = parts[0];
-        const counter = parts[1];
-
-        const build = findBuildBySlug(baseSlug, counter, builds as unknown as KeyboardBuild[]);
-        if (build) {
-          setSelectedBuild(build);
-          setCurrentPage('builds');
-          setSelectedPost(null);
-        } else {
-          setSelectedBuild(null);
-          setCurrentPage('builds');
-          setSelectedPost(null);
-        }
-      } else if (hash === '#/rankings') {
-        setCurrentPage('rankings');
-        setSelectedBuild(null);
-        setSelectedPost(null);
-      } else if (hash === '#/blog') {
-        setCurrentPage('blog');
-        setSelectedBuild(null);
-        setSelectedPost(null);
-      } else if (hash === '#/commissions') {
-        setCurrentPage('commissions');
-        setSelectedBuild(null);
-        setSelectedPost(null);
-      } else if (hash === '#/contact') {
-        setCurrentPage('contact');
-        setSelectedBuild(null);
-        setSelectedPost(null);
-      } else {
-        setCurrentPage('builds');
-        setSelectedBuild(null);
-        setSelectedPost(null);
-      }
-    };
-
-    // Initial load
-    handleHashChange();
-
-    // Listen for hash changes
+  // Follow URL changes; the first route is already in the initial state
+  useEffect(() => {
+    const handleHashChange = () => setRoute(parseRoute(window.location.hash));
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
@@ -160,7 +134,8 @@ function AppContent() {
     }
   };
 
-  const handleBuildSelect = (build: KeyboardBuild) => {
+  // Stable identity keeps the memoized build cards from re-rendering
+  const handleBuildSelect = useCallback((build: KeyboardBuild) => {
     const baseSlug = build.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const sameTitleBuilds = builds
       .filter(b => b.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') === baseSlug)
@@ -170,7 +145,7 @@ function AppContent() {
     const counter = sameTitleBuilds.length > 1 ? `/${index + 1}` : '';
 
     window.location.hash = `#/builds/${baseSlug}${counter}`;
-  };
+  }, []);
 
   const handlePostSelect = (post: BlogPostType) => {
     window.location.hash = `#/blog/${post.slug}`;

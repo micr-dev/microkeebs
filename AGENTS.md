@@ -5,7 +5,8 @@
 - `npm run build` - Production build
 - `npm run lint` - ESLint check
 - `node src/data/extract.js` - Fetch new builds from YouTube
-- `node src/data/optimize_images.js` - Generate optimized thumbnails (`_sm.webp`)
+- `npm run images` - Generate missing image variants: `_sm.webp` (400px, committed) and `_lg.webp` (1600px, gitignored). Runs before `dev` and `build`
+- `node scripts/og/render.mjs` - Re-render `public/og.jpg` from `scripts/og/og.html`
 - No test framework configured
 
 ## Workflows

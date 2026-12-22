@@ -1,4 +1,4 @@
-import React from 'react';
+import { useState } from 'react';
 
 interface YouTubeEmbedProps {
   youtubeUrl: string;
@@ -6,6 +6,9 @@ interface YouTubeEmbedProps {
 }
 
 export function YouTubeEmbed({ youtubeUrl, title }: YouTubeEmbedProps) {
+  // The YouTube player pulls in over 1 MB of scripts, so load it only when someone presses play
+  const [playing, setPlaying] = useState(false);
+
   // Extract video ID from YouTube URL
   const getVideoId = (url: string) => {
     const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
@@ -28,7 +31,30 @@ export function YouTubeEmbed({ youtubeUrl, title }: YouTubeEmbedProps) {
     );
   }
 
-  const embedUrl = `https://www.youtube.com/embed/${videoId}`;
+  if (!playing) {
+    return (
+      <button
+        type="button"
+        onClick={() => setPlaying(true)}
+        aria-label={`Play sound test: ${title}`}
+        className="group relative block w-full aspect-video overflow-hidden rounded-lg bg-black"
+      >
+        <img
+          src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}
+          alt=""
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+        <span className="absolute left-1/2 top-1/2 flex h-12 w-[68px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-[#1c1c1c]/90 text-[#a7a495] transition-colors duration-150 group-hover:bg-[#a7a495] group-hover:text-[#1c1c1c]">
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </span>
+      </button>
+    );
+  }
+
+  const embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
 
   return (
     <div className="w-full aspect-video">
