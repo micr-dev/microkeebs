@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- Source of public/og.jpg. Every build is shot from the same angle, so slices of different
-     builds line up into one keyboard. Render with: node scripts/og/render.mjs -->
+     builds line up into one keyboard. boards/ holds those photos at 3200px: most originals are
+     only 1280px, so they were upscaled with Real-ESRGAN (realesrgan-x4plus). Render with: node scripts/og/render.mjs -->
 <meta charset="utf-8" />
 <style>
   @font-face { font-family: G; src: url(../../public/fonts/google-sans-flex-latin.woff2); font-weight: 300 700; }
@@ -8,7 +9,7 @@
   body { width: 1200px; height: 630px; background: #a7a495; color: #1c1c1c; font-family: G; overflow: hidden; position: relative; }
   .strip { position: absolute; inset: 0 0 auto 0; height: 436px; }
   .slice { position: absolute; top: 0; bottom: 0; overflow: hidden; }
-  .slice img { position: absolute; top: 0; width: 2000px; height: 1124px; transform-origin: 0 0; filter: brightness(1.15) saturate(1.08); }
+  .slice img { position: absolute; top: 0; width: 3200px; height: 1800px; transform-origin: 0 0; filter: brightness(1.15) saturate(1.08); }
   .name { position: absolute; left: 24px; bottom: 24px; font-size: 191px; font-weight: 700; line-height: .8; letter-spacing: -.055em; }
 </style>
 <div class="strip"></div>
@@ -31,7 +32,7 @@
 
   // Perspective transform taking 4 points to 4 points, as a CSS matrix3d
   const homography = (from, to) => {
-    from = from.map(([x, y]) => [x * 2, y * 2]); // photos are laid out at 2x so they stay sharp
+    from = from.map(([x, y]) => [x * 3.2, y * 3.2]); // photos are laid out at their full 3200px
     const rows = from.flatMap(([x, y], i) => {
       const [u, v] = to[i];
       return [[x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]];
@@ -51,7 +52,7 @@
     slice.className = 'slice';
     slice.style.cssText = `left:${i * step}px;width:${step - gap}px`;
     const img = new Image();
-    img.src = `../../public/images/${id}/thumbnail_lg.webp`;
+    img.src = `./boards/${id}.webp`;
     img.style.left = `${-i * step}px`;
     img.style.transform = homography(corners, target);
     slice.append(img);
